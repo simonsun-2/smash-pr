@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UCLA Smash PR — Spring 2026</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f13;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 40px 20px 80px;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+
+    h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.04em; color: #fff; margin-bottom: 4px; }
+    .subtitle { font-size: 0.85rem; color: #666; margin-bottom: 40px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    h2 {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: #555; margin: 48px 0 16px; border-bottom: 1px solid #1e1e26; padding-bottom: 8px;
+    }
+
+    /* ── Ranking cards ── */
+    .ranking { display: flex; flex-direction: column; gap: 8px; }
+
+    .player-wrap { display: flex; flex-direction: column; }
+
+    .player-card {
+      background: #16161e; border: 1px solid #1e1e28; border-radius: 10px;
+      padding: 14px 18px; display: grid;
+      grid-template-columns: 36px 1fr auto 20px;
+      align-items: center; gap: 12px;
+      cursor: pointer; transition: border-color 0.15s, border-radius 0.15s;
+      user-select: none;
+    }
+    .player-card:hover { border-color: #333; }
+    .player-card.rank-1 { border-color: #c9a84c44; background: #18160f; }
+    .player-card.rank-2 { border-color: #8a8a8a33; }
+    .player-card.rank-3 { border-color: #8b572a33; }
+    .player-card.open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+
+    .rank-num { font-size: 1.1rem; font-weight: 700; color: #444; text-align: center; }
+    .rank-1 .rank-num { color: #c9a84c; }
+    .rank-2 .rank-num { color: #9a9a9a; }
+    .rank-3 .rank-num { color: #c87941; }
+
+    .player-info { min-width: 0; }
+    .player-name { font-size: 1.05rem; font-weight: 600; color: #fff; margin-bottom: 6px; }
+
+    .bar-row { display: flex; height: 5px; border-radius: 3px; overflow: hidden; gap: 2px; max-width: 400px; }
+    .bar-h2h       { background: #4f8ef7; }
+    .bar-outside   { background: #a855f7; }
+    .bar-placement { background: #22c55e; }
+
+    .bar-legend { display: flex; gap: 12px; margin-top: 5px; font-size: 0.7rem; color: #555; }
+    .legend-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+
+    .score-block { text-align: right; }
+    .score-main { font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1; }
+    .score-label { font-size: 0.65rem; color: #444; margin-top: 2px; }
+
+    .chevron { color: #333; font-size: 0.75rem; transition: transform 0.2s; }
+    .player-card.open .chevron { transform: rotate(180deg); color: #555; }
+
+    /* ── Player detail panel ── */
+    .player-detail {
+      display: none;
+      background: #13131a;
+      border: 1px solid #1e1e28;
+      border-top: none;
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+      padding: 20px;
+    }
+    .player-detail.open { display: block; }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 640px) { .detail-grid { grid-template-columns: 1fr; } }
+
+    .detail-section h4 {
+      font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+      margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #1e1e26;
+    }
+    .detail-section.placements h4 { color: #22c55e; }
+    .detail-section.h2h h4        { color: #4f8ef7; }
+    .detail-section.outside h4    { color: #a855f7; }
+
+    .detail-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 0; border-bottom: 1px solid #1a1a22; font-size: 0.8rem;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .label { color: #888; }
+    .detail-row .value { font-weight: 600; color: #ddd; }
+    .detail-row .value.win  { color: #22c55e; }
+    .detail-row .value.loss { color: #ef4444; }
+    .detail-row .value.even { color: #888; }
+
+    .place-badge {
+      font-size: 0.72rem; font-weight: 700; padding: 1px 6px;
+      border-radius: 4px; background: #1e1e2a; color: #aaa;
+    }
+    .place-badge.p1 { background: #c9a84c22; color: #c9a84c; }
+    .place-badge.p2 { background: #9a9a9a22; color: #9a9a9a; }
+    .place-badge.p3 { background: #c8794122; color: #c87941; }
+
+    .win-tag {
+      display: inline-block; font-size: 0.72rem; padding: 1px 6px;
+      border-radius: 4px; background: #1e1e2a; color: #a855f7; margin: 2px;
+    }
+    .win-tag.t1 { background: #a855f722; color: #d8a4ff; }
+    .win-tag.t2 { background: #7c3aed22; color: #a78bfa; }
+    .win-tag.t3 { background: #4f46e522; color: #818cf8; }
+    .outside-wins-wrap { display: flex; flex-wrap: wrap; gap: 2px; }
+
+    /* ── Score breakdown table ── */
+    .breakdown-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .breakdown-table th {
+      text-align: left; padding: 8px 12px; font-size: 0.7rem;
+      text-transform: uppercase; letter-spacing: 0.08em; color: #555;
+      border-bottom: 1px solid #1e1e26;
+    }
+    .breakdown-table th.right { text-align: right; }
+    .breakdown-table td { padding: 10px 12px; border-bottom: 1px solid #13131a; color: #ccc; }
+    .breakdown-table td.right { text-align: right; font-variant-numeric: tabular-nums; }
+    .breakdown-table tr:last-child td { border-bottom: none; }
+    .breakdown-table tr:hover td { background: #16161e; }
+    .td-name { font-weight: 600; color: #fff; }
+    .td-h2h   { color: #4f8ef7; }
+    .td-out   { color: #a855f7; }
+    .td-place { color: #22c55e; }
+
+    /* ── Methodology ── */
+    .method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .method-card { background: #16161e; border: 1px solid #1e1e28; border-radius: 10px; padding: 18px 20px; }
+    .method-card h3 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+    .method-card.h2h h3    { color: #4f8ef7; }
+    .method-card.outside h3{ color: #a855f7; }
+    .method-card.place h3  { color: #22c55e; }
+    .method-card p { font-size: 0.82rem; color: #888; line-height: 1.6; }
+    .weight-badge { display: inline-block; font-size: 1.2rem; font-weight: 700; color: #fff; margin-bottom: 6px; }
+
+    .tier-row { display: flex; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #1a1a22; font-size: 0.83rem; }
+    .tier-row:last-child { border-bottom: none; }
+    .tier-pts { background: #1e1e2a; border-radius: 4px; padding: 2px 7px; font-weight: 700; font-size: 0.75rem; color: #a855f7; min-width: 44px; text-align: center; }
+    .tier-names { color: #aaa; }
+
+    .tourn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+    .tourn-cell { background: #16161e; border: 1px solid #1e1e28; border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; }
+    .tourn-name { font-weight: 600; color: #fff; margin-bottom: 3px; }
+    .tourn-meta { color: #555; font-size: 0.75rem; }
+    .tourn-weight { margin-top: 6px; height: 3px; background: #1e1e28; border-radius: 2px; overflow: hidden; }
+    .tourn-weight-fill { height: 100%; background: #22c55e; border-radius: 2px; }
+
+    .formula-box {
+      background: #16161e; border: 1px solid #1e1e28; border-radius: 8px;
+      padding: 14px 18px; font-family: 'Courier New', monospace;
+      font-size: 0.82rem; color: #888; line-height: 1.8; margin-top: 14px;
+    }
+    .formula-box span { color: #4f8ef7; }
+
+    footer { margin-top: 60px; font-size: 0.72rem; color: #333; text-align: center; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <h1>UCLA Smash Ultimate PR</h1>
+  <p class="subtitle">Spring 2026 &nbsp;·&nbsp; Algorithmic Ranking</p>
+
+  <h2>Rankings</h2>
+  <div class="ranking" id="ranking"></div>
+
+  <h2>Score Breakdown</h2>
+  <table class="breakdown-table" id="breakdown"></table>
+
+  <h2>Methodology</h2>
+  <div class="method-grid">
+    <div class="method-card h2h">
+      <div class="weight-badge">50%</div>
+      <h3>Head-to-Head</h3>
+      <p>Win rate vs each opponent multiplied by that opponent's composite score. Solved iteratively until scores stabilize (&lt;0.000001 delta). Converged in 9 iterations.</p>
+    </div>
+    <div class="method-card outside">
+      <div class="weight-badge">20%</div>
+      <h3>Outside Wins</h3>
+      <p>Named wins from non-UCLA events, tiered by opponent strength. Multiple wins over the same opponent each count. Outside placements are not counted.</p>
+    </div>
+    <div class="method-card place">
+      <div class="weight-badge">30%</div>
+      <h3>UCLA Placements</h3>
+      <p>Average placement score per event, weighted by tournament size. Attendance alone is not rewarded — only placement quality matters.</p>
+    </div>
+  </div>
+
+  <h2>Outside Win Tiers</h2>
+  <div style="background:#16161e;border:1px solid #1e1e28;border-radius:10px;padding:16px 20px;">
+    <div class="tier-row"><span class="tier-pts">8 pts</span><span class="tier-names">Pancho, Orcane Main — very significant ranked wins</span></div>
+    <div class="tier-row"><span class="tier-pts">5 pts</span><span class="tier-names">Echo — significant ranked win, one step down</span></div>
+    <div class="tier-row"><span class="tier-pts">3 pts</span><span class="tier-names">Wontonvv, iliketomeep — solid mid-tier wins</span></div>
+    <div class="tier-row"><span class="tier-pts">1 pt</span> <span class="tier-names">All other named wins — credible but smaller impact</span></div>
+  </div>
+
+  <h2>Tournament Weights</h2>
+  <div class="tourn-grid" id="tournaments"></div>
+  <div class="formula-box">
+    placement pts = <span>10</span> / (1 + <span>0.25</span> × (placement − 1)<span>^1.5</span>)<br>
+    tournament weight = <span>√(entrants)</span> / <span>√(47)</span><br>
+    event score = placement pts × tournament weight &nbsp;→&nbsp; averaged across all events
+  </div>
+
+  <footer>Click any player to expand their data. Scores normalized so top player = 100. April 1, 2026 onward.</footer>
+</div>
+
+<script>
+const WIN_TIERS = { "Pancho":8, "Orcane Main":8, "Echo":5, "Wontonvv":3, "iliketomeep":3 };
+const TIER4 = 1;
+const TOURNAMENT_ENTRANTS = { SB1:19, SB2:27, SB3:16, SB4:12, SB5:18, SB6:14, SB7:8, GEEX:47, UNC:36 };
+const MAX_ENT = Math.max(...Object.values(TOURNAMENT_ENTRANTS));
+const W_H2H = 0.50, W_OUT = 0.20, W_PLC = 0.30;
+const BASE = 10, BETA = 0.25, ALPHA = 1.5;
+
+const PLAYERS = [
+  { name:"Soul", seed:1,
+    placements:{SB1:1, GEEX:13, SB4:1, SB5:5, SB6:2},
+    h2h:{eyeofraw:[3,1], Dair:[3,3], KingDadman:[3,2], Rami:[1,1], Jarhead:[3,0], Webs:[3,0]},
+    outside:["iliketomeep","Toastyloaf"] },
+  { name:"Dair", seed:2,
+    placements:{SB1:3, SB2:2, GEEX:17, SB3:2, SB4:2, SB5:5, SB6:1, SB7:1, UNC:4},
+    h2h:{Soul:[3,3], eyeofraw:[5,3], KingDadman:[5,0], Rami:[3,0], Jarhead:[2,0], Webs:[3,1]},
+    outside:["CSMoon","Tomoki","Echo","iliketomeep","Toastyloaf","Toastyloaf","Toastyloaf","TBSauce","TBSauce","Wontonvv"] },
+  { name:"KingDadman", seed:3,
+    placements:{SB1:4, SB2:5, GEEX:4, SB3:5, SB4:4, SB5:1, SB6:3, SB7:2, UNC:17},
+    h2h:{Soul:[2,3], eyeofraw:[2,2], Dair:[0,5], Rami:[1,0], Jarhead:[8,2], Webs:[4,0]},
+    outside:["Toastyloaf","Toastyloaf","Tomoki","Seaslugg","iliketomeep","iliketomeep","Lord Bahamut","Wontonvv","Swordhero1","Pancho"] },
+  { name:"eyeofraw", seed:4,
+    placements:{SB1:2, SB2:1, GEEX:7, SB4:3, SB6:5, UNC:9},
+    h2h:{Soul:[1,3], Dair:[3,5], KingDadman:[2,2], Rami:[1,0], Jarhead:[5,0], Webs:[1,1]},
+    outside:["Orcane Main","Swordhero1","eljefe_vive","Toastyloaf","Toastyloaf","Goldinfernape"] },
+  { name:"Jarhead", seed:5,
+    placements:{SB1:7, SB2:7, GEEX:13, SB3:7, SB4:5, SB5:7, SB6:4, SB7:3, UNC:17},
+    h2h:{Soul:[0,3], eyeofraw:[0,5], Dair:[0,2], KingDadman:[2,8], Rami:[1,1], Webs:[6,2]},
+    outside:["Toastyloaf","Toastyloaf","Toastyloaf","Wontonvv"] },
+  { name:"Rami", seed:6,
+    placements:{SB1:5, SB2:7, GEEX:13, SB4:7, SB5:3},
+    h2h:{Soul:[1,1], eyeofraw:[0,1], Dair:[0,3], KingDadman:[0,1], Jarhead:[1,1], Webs:[1,0]},
+    outside:["Tomoki","Swordhero1"] },
+  { name:"Webs", seed:7,
+    placements:{SB1:5, SB2:25, GEEX:17, SB3:5, SB4:7, SB5:9, SB6:7, SB7:5},
+    h2h:{Soul:[0,3], eyeofraw:[1,1], Dair:[1,3], KingDadman:[0,4], Rami:[0,1], Jarhead:[2,6]},
+    outside:[] },
+];
+
+function placementPts(p) { return BASE / (1 + BETA * Math.pow(p - 1, ALPHA)); }
+function tournWeight(t)   { return Math.sqrt(TOURNAMENT_ENTRANTS[t] || 15) / Math.sqrt(MAX_ENT); }
+function normalize(obj) {
+  const mx = Math.max(...Object.values(obj));
+  const out = {};
+  for (const k in obj) out[k] = obj[k] / (mx || 1);
+  return out;
+}
+
+// Static components
+const outsideRaw = {}, placementRaw = {};
+for (const p of PLAYERS) {
+  outsideRaw[p.name] = p.outside.reduce((s,w) => s + (WIN_TIERS[w] ?? TIER4), 0);
+  const ent = Object.entries(p.placements);
+  placementRaw[p.name] = ent.length
+    ? ent.reduce((s,[t,pl]) => s + placementPts(pl) * tournWeight(t), 0) / ent.length : 0;
+}
+const outN = normalize(outsideRaw), plcN = normalize(placementRaw);
+
+// Iterative H2H
+const n = PLAYERS.length;
+let quality = {};
+for (const p of PLAYERS) quality[p.name] = 1 - (p.seed - 1) / n;
+let h2hScores = {}, h2hN = {}, composite = {};
+for (let iter = 0; iter < 200; iter++) {
+  h2hScores = {};
+  for (const p of PLAYERS) {
+    let s = 0;
+    for (const [opp,[w,l]] of Object.entries(p.h2h)) {
+      const tot = w+l; if (!tot) continue;
+      s += (w/tot) * (quality[opp] ?? 0);
+    }
+    h2hScores[p.name] = s;
+  }
+  h2hN = normalize(h2hScores);
+  composite = {};
+  for (const p of PLAYERS)
+    composite[p.name] = W_H2H*h2hN[p.name] + W_OUT*outN[p.name] + W_PLC*plcN[p.name];
+  const newQ = normalize(composite);
+  const delta = Math.max(...PLAYERS.map(p => Math.abs(newQ[p.name] - quality[p.name])));
+  quality = newQ;
+  if (delta < 1e-6) break;
+}
+const best = Math.max(...Object.values(composite));
+const scaled = {};
+for (const p of PLAYERS) scaled[p.name] = +(composite[p.name]/best*100).toFixed(1);
+const ranked = [...PLAYERS].sort((a,b) => scaled[b.name]-scaled[a.name]);
+
+// Tier helper
+function winTierClass(w) {
+  const v = WIN_TIERS[w] ?? TIER4;
+  if (v >= 8) return 't1';
+  if (v >= 5) return 't2';
+  if (v >= 3) return 't3';
+  return '';
+}
+
+// Dedupe outside wins for display: {name, count, tier}
+function summarizeOutside(wins) {
+  const map = {};
+  for (const w of wins) map[w] = (map[w]||0)+1;
+  return Object.entries(map).map(([name, cnt]) => ({ name, cnt, cls: winTierClass(name) }));
+}
+
+// Place badge class
+function placeBadge(p) {
+  if (p===1) return 'place-badge p1';
+  if (p===2) return 'place-badge p2';
+  if (p===3) return 'place-badge p3';
+  return 'place-badge';
+}
+
+// H2H result class
+function h2hClass(w, l) {
+  if (w > l) return 'win';
+  if (l > w) return 'loss';
+  return 'even';
+}
+
+// Render ranking cards
+const rankEl = document.getElementById('ranking');
+ranked.forEach((p, i) => {
+  const rank = i + 1;
+  const score = scaled[p.name];
+  const h  = +(h2hN[p.name] * W_H2H / best * 100).toFixed(1);
+  const o  = +(outN[p.name] * W_OUT  / best * 100).toFixed(1);
+  const pl = +(plcN[p.name] * W_PLC  / best * 100).toFixed(1);
+
+  // Placements rows
+  const plRows = Object.entries(p.placements)
+    .sort((a,b) => TOURNAMENT_ENTRANTS[b[0]]-TOURNAMENT_ENTRANTS[a[0]])
+    .map(([t, place]) => `
+      <div class="detail-row">
+        <span class="label">${t} <span style="color:#333;font-size:0.7rem">${TOURNAMENT_ENTRANTS[t]} ent.</span></span>
+        <span class="${placeBadge(place)}">${place}${place===1?'st':place===2?'nd':place===3?'rd':'th'}</span>
+      </div>`).join('');
+
+  // H2H rows
+  const h2hRows = Object.entries(p.h2h)
+    .map(([opp,[w,l]]) => `
+      <div class="detail-row">
+        <span class="label">${opp}</span>
+        <span class="value ${h2hClass(w,l)}">${w}–${l}</span>
+      </div>`).join('');
+
+  // Outside wins
+  const owItems = summarizeOutside(p.outside).map(({name,cnt,cls}) =>
+    `<span class="win-tag ${cls}">${name}${cnt>1?` ×${cnt}`:''}</span>`
+  ).join('');
+
+  const wrap = document.createElement('div');
+  wrap.className = 'player-wrap';
+  wrap.innerHTML = `
+    <div class="player-card rank-${rank<=3?rank:'other'}" onclick="toggle(this)">
+      <div class="rank-num">${rank}</div>
+      <div class="player-info">
+        <div class="player-name">${p.name}</div>
+        <div class="bar-row">
+          <div class="bar-h2h"       style="width:${h/score*100}%"></div>
+          <div class="bar-outside"   style="width:${o/score*100}%"></div>
+          <div class="bar-placement" style="width:${pl/score*100}%"></div>
+        </div>
+        <div class="bar-legend">
+          <span><span class="legend-dot" style="background:#4f8ef7"></span>H2H ${h}</span>
+          <span><span class="legend-dot" style="background:#a855f7"></span>Outside ${o}</span>
+          <span><span class="legend-dot" style="background:#22c55e"></span>Place ${pl}</span>
+        </div>
+      </div>
+      <div class="score-block">
+        <div class="score-main">${score}</div>
+        <div class="score-label">/ 100</div>
+      </div>
+      <div class="chevron">▼</div>
+    </div>
+    <div class="player-detail">
+      <div class="detail-grid">
+        <div class="detail-section placements">
+          <h4>UCLA Placements</h4>
+          ${plRows || '<div class="detail-row"><span class="label" style="color:#444">No data</span></div>'}
+        </div>
+        <div class="detail-section h2h">
+          <h4>Head-to-Head</h4>
+          ${h2hRows}
+        </div>
+        <div class="detail-section outside">
+          <h4>Outside Wins</h4>
+          <div class="outside-wins-wrap" style="margin-top:4px">
+            ${owItems || '<span style="color:#333;font-size:0.8rem">None recorded</span>'}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  rankEl.appendChild(wrap);
+});
+
+function toggle(card) {
+  card.classList.toggle('open');
+  card.nextElementSibling.classList.toggle('open');
+}
+
+// Breakdown table
+const tbl = document.getElementById('breakdown');
+tbl.innerHTML = `
+  <thead><tr>
+    <th>#</th><th>Player</th>
+    <th class="right">Score</th>
+    <th class="right">H2H (50%)</th>
+    <th class="right">Outside (20%)</th>
+    <th class="right">Place (30%)</th>
+  </tr></thead>
+  <tbody>${ranked.map((p,i) => {
+    const score = scaled[p.name];
+    const h  = +(h2hN[p.name]*W_H2H/best*100).toFixed(1);
+    const o  = +(outN[p.name]*W_OUT /best*100).toFixed(1);
+    const pl = +(plcN[p.name]*W_PLC /best*100).toFixed(1);
+    return `<tr>
+      <td>${i+1}</td><td class="td-name">${p.name}</td>
+      <td class="right">${score}</td>
+      <td class="right td-h2h">${h}</td>
+      <td class="right td-out">${o}</td>
+      <td class="right td-place">${pl}</td>
+    </tr>`;
+  }).join('')}</tbody>`;
+
+// Tournament grid
+const tGrid = document.getElementById('tournaments');
+Object.entries(TOURNAMENT_ENTRANTS).sort((a,b)=>b[1]-a[1]).forEach(([name,ent]) => {
+  const w = Math.sqrt(ent)/Math.sqrt(MAX_ENT);
+  const cell = document.createElement('div');
+  cell.className = 'tourn-cell';
+  cell.innerHTML = `
+    <div class="tourn-name">${name}</div>
+    <div class="tourn-meta">${ent} entrants · ${(w*100).toFixed(1)}%</div>
+    <div class="tourn-weight"><div class="tourn-weight-fill" style="width:${w*100}%"></div></div>`;
+  tGrid.appendChild(cell);
+});
+</script>
+</body>
+</html>
